@@ -308,6 +308,7 @@ async function init() {
   } catch (error) {
     console.error(error)
     byId('copy').textContent = 'Wren Valley needs WebGL 2. Try Lantern Vale instead, or enable graphics acceleration and reload.'
+    byId('switch').hidden = false
     byId('switch').classList.add('fallback')
     byId('toolbar').hidden = mainButton.hidden = help.hidden = true
   }

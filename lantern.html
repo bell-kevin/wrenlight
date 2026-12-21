@@ -2,90 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#142d46">
-  <meta name="description" content="Explore a sunlit valley, solve three sanctums and bring the lanterns home in this original 3D browser adventure.">
-  <title>Wrenlight · Lantern Vale</title>
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=https://bell-kevin.github.io/lantern-vale/">
+  <link rel="canonical" href="https://bell-kevin.github.io/lantern-vale/">
+  <title>Lantern Vale has moved</title>
 </head>
 <body>
-  <canvas aria-label="Wrenlight 3D game world" id="world"></canvas>
-  <noscript>Enable JavaScript to play Wrenlight.</noscript>
-  <main id="home">
-    <div class="title">
-      <svg aria-hidden="true" viewBox="0 0 208 48" fill="currentColor">
-        <path d="M104 2 111 21 104 42 97 21ZM79 7 93 15 96 29 85 22ZM129 7 115 15 112 29 123 22ZM84 26 95 31 100 41 92 37ZM124 26 113 31 108 41 116 37Z"/>
-        <path d="M0 22 74 21 74 23ZM208 22 134 21 134 23Z"/>
-      </svg>
-      <h1>Lantern Vale</h1>
-      <p>Three lanterns. One flight home.</p>
-    </div>
-    <a id="switch" href="./index.html">← Play Wren Valley</a>
-    <div class="actions">
-      <button class="primary" id="start">Begin journey</button>
-      <div class="links"><button id="how">How to play</button><span>✦</span><a href="https://github.com/bell-kevin/wrenlight">Source code</a></div>
-    </div>
+  <main>
+    <h1>Lantern Vale has moved</h1>
+    <p><a href="https://bell-kevin.github.io/lantern-vale/">Play Lantern Vale on its new website</a>.</p>
   </main>
-  <section id="hud" hidden aria-label="Game status">
-    <div class="vitals">
-      <span id="hearts" role="img"></span>
-      <div id="lanterns" role="img"></div>
-    </div>
-    <div class="quest">
-      <b id="place" aria-live="polite"></b>
-      <div id="bossBar" hidden><div></div></div>
-      <span id="objective"></span>
-    </div>
-    <div class="keys">
-      <span><kbd>WASD</kbd> Move</span>
-      <span><kbd>Space</kbd> Strike</span>
-      <span><kbd>Shift</kbd> Dash</span>
-      <span><kbd>Esc</kbd> Pause</span>
-    </div>
-    <div id="touch">
-      <div id="pad" aria-label="Move"><div></div></div>
-      <button id="dash" aria-label="Dash">
-        <svg viewBox="0 0 32 32"><path d="m5 6 10 10L5 26m12-20 10 10-10 10"/></svg>
-        Dash
-      </button>
-      <button id="attack" aria-label="Strike">
-        <svg viewBox="0 0 32 32"><path d="M10 18 23 5l6-2-2 6-13 13M7 15l10 10M4 28l8-8"/></svg>
-        Strike
-      </button>
-    </div>
-  </section>
-  <div class="tools">
-    <button id="sound" aria-label="Sound" aria-pressed="true" title="Sound">
-      <svg viewBox="0 0 24 24">
-        <path d="M3 9h4l5-4v14l-5-4H3z"/>
-        <path class="on" d="M16 8q4 4 0 8m3-11q6 7 0 14"/>
-        <path class="off" d="m16 9 6 6m0-6-6 6"/>
-      </svg>
-    </button>
-    <button id="pause" hidden aria-label="Pause" title="Pause">
-      <svg viewBox="0 0 24 24" stroke-width="3"><path d="M8 5v14m8-14v14"/></svg>
-    </button>
-  </div>
-  <dialog id="menu" aria-labelledby="heading">
-    <div class="panel">
-      <h2 id="heading"></h2>
-      <p id="message"></p>
-      <div id="help" hidden>
-        <p>Walk through the three arches in any order. Solve two chambers and defeat each guardian, then return to the southern lantern.</p>
-        <p>Move with the stick, arrow keys or WASD. Hold <strong>Strike</strong> or Space to swing. Use <strong>Dash</strong> or Shift to slip past attacks. Watch for the red ring.</p>
-        <p>Pause with the top button or Escape. Each new room saves on this device when storage is available.</p>
-      </div>
-      <div class="panel-actions">
-        <button class="primary" id="resume"></button>
-        <button id="reset">Retry room</button>
-        <button id="leave">Leave sanctum</button>
-        <button id="guide">How to play</button>
-        <button id="quit">Title screen</button>
-        <button id="restart">New journey</button>
-      </div>
-    </div>
-  </dialog>
 </body>
 </html>
