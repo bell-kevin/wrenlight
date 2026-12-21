@@ -193,3 +193,21 @@ body.touch #keyboard { display: none }
   #switch { font-size: 12px; padding-inline: 11px }
   #overlay:not(.dialog) #card { padding-top: calc(var(--top) + 45px) }
 }
+
+@media (max-height: 500px) and (min-width: 540px) {
+  #overlay.dialog { padding: var(--top) 12px var(--bottom) }
+  .dialog #card { width: min(100%, 680px); padding: 14px 20px }
+  .dialog h1 { font-size: clamp(30px, 9vh, 42px); margin-bottom: .14em }
+  .dialog #guide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; margin-top: 8px }
+  .dialog #guide p { margin: 0; font-size: 14px }
+  .dialog .choices { flex-direction: row; justify-content: center; flex-wrap: wrap; margin-top: 12px; gap: 3px 8px }
+  .dialog #primary { min-width: 146px; min-height: 44px }
+}
+
+@media (max-width: 355px) {
+  #overlay.dialog { padding: var(--top) 10px var(--bottom) }
+  .dialog #card { padding: 16px }
+  .dialog h1 { font-size: 36px }
+  .dialog #guide p { margin: 8px 0 }
+  .dialog .choices { margin-top: 12px }
+}
