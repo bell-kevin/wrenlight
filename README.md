@@ -8,19 +8,26 @@ game has [its own website](https://bell-kevin.github.io/lantern-vale/) and does 
 
 ## Wren Valley
 
-The white dot on the map marks your position. Cross any bridge to begin.
-Stand near a stone until a white ring appears, then strike it.
-The map fills in a colored island when you defeat its guardian.
+The white dot on the map marks your position; its small pointer shows where the camera
+faces. Try the mint practice stone near the spawn to learn targeting and combos, then
+follow the marked sky bridges to any of the three sanctums. Stand near a puzzle stone
+until a white ring appears, then strike it. The map fills in a colored island when you
+defeat its guardian.
 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Move | WASD or arrow keys | Drag the thumbstick |
-| Strike | Space or J | Tap Strike |
+| Focus / release target | Z | Diamond button |
+| Strike / chain a combo | Space or J | Tap or hold Strike |
+| Guard | Hold X | Hold Guard |
+| Recenter camera | C | Camera button |
 | Dash | Shift or K | Tap Dash |
 | Pause or resume | Esc | Pause or Resume |
 
-In combat, stay near the guardian and hold Strike to keep attacking.
-Red marks warn of an attack. Dash through waves or away from a charge.
+In combat, focus on a guardian to keep facing it while you strafe. Press back and Dash
+to hop away, or dash sideways out of a charge. Red marks warn of an attack. Guard
+while facing it to create a counterattack opportunity, or dodge and strike after it
+recovers. A gold ring signals a real opening; the third chained strike hits harder.
 Each victory adds one heart. A defeat lets you retry the guardian with full health.
 
 - **Sun orchard** sits west of the valley. Follow the numbers to play the melody.

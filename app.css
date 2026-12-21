@@ -217,3 +217,34 @@ body.touch #keyboard { display: none }
   .dialog #guide p { margin: 8px 0 }
   .dialog .choices { margin-top: 12px }
 }
+
+/* Camera actions stay separate from the attack cluster so aiming is usable one-handed. */
+#viewControls { position: absolute; display: flex; gap: 6px; right: var(--right); top: calc(var(--top) + 160px); }
+#viewControls button { background: var(--hud); }
+#focus[aria-pressed="true"], #guard.raising { background: #b6e9ff; color: #162240; border-color: #fff3cf; }
+#focus.no-target { opacity: .66; }
+#guard { right: var(--right); bottom: var(--bottom); width: 65px; height: 65px; }
+#strike { bottom: calc(var(--bottom) + 72px); }
+#you::after {
+  content: ""; position: absolute; width: 0; height: 0; left: 50%; bottom: 100%;
+  border: 4px solid transparent; border-bottom-color: #fff7d5;
+  transform: translateX(-50%) rotate(var(--camera-yaw, 0rad)); transform-origin: center calc(100% + 4px);
+}
+@media (max-width: 840px), (max-height: 500px) {
+  #viewControls { top: calc(var(--top) + 132px); }
+}
+@media (max-width: 610px) {
+  #viewControls { top: calc(var(--top) + 142px); }
+  #guard { width: 60px; height: 60px; }
+  #strike { bottom: calc(var(--bottom) + 65px); }
+}
+@media (max-height: 500px) and (min-width: 540px) {
+  #guard { width: 54px; height: 54px; }
+  #strike { width: 66px; height: 66px; bottom: calc(var(--bottom) + 60px); }
+  #dash { right: calc(var(--right) + 67px); width: 54px; height: 54px; }
+}
+
+@media (max-width: 355px) {
+  .dialog #guide { font-size: 14px; line-height: 1.4; }
+  .dialog #guide p { margin: 7px 0; }
+}
