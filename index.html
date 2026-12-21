@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#131b36">
+  <title>Wrenlight · An adventure in Wren Valley</title>
+  <meta name="description" content="Explore a valley of floating islands, solve three light puzzles and face their guardians in a free 3D browser game.">
+  <link rel="icon" href="./wren.svg">
+  <link rel="stylesheet" href="./app.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body>
+  <canvas id="world" aria-label="Wren Valley. Use arrows or WASD to move, Space to strike and Shift to dash."></canvas>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="note" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM16 8q5 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zM17 9l5 6m-5 0 5-6"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="sword" viewBox="0 0 24 24"><path d="M4 20l5-5M5 12l7 7m-5-5L17 3l4-1-1 5L10 17"/></symbol>
+    <symbol id="wind" viewBox="0 0 24 24"><path d="M12 3l9 9-9 9m-5-12 3 3-3 3M2 6h5m-5 12h5"/></symbol>
+    <symbol id="go" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <header id="toolbar" hidden>
+    <button id="audio" class="circle" aria-label="Mute sound"><svg><use href="#note"/></svg></button>
+    <button id="pauseButton" class="circle" aria-label="Pause game" hidden><svg><use href="#pause"/></svg></button>
+  </header>
+  <section id="hud" hidden aria-label="Game status">
+    <div class="stats">
+      <div id="hearts"></div>
+      <div id="progress"><i></i><i></i><i></i><span id="total"></span></div>
+    </div>
+    <div id="target">
+      <strong id="region"></strong>
+      <div id="objective" aria-live="polite"></div>
+      <div id="bar" hidden><div></div></div>
+    </div>
+    <div id="map" aria-label="Valley map">
+      <div class="road"></div><div class="road vertical"></div>
+      <i class="hub"></i><i class="west"></i><i class="north"></i><i class="east"></i>
+      <b id="you"></b>
+    </div>
+    <div id="alert" role="status"></div>
+    <div id="keyboard"><kbd>WASD</kbd> Move <kbd>Space</kbd> Strike <kbd>Shift</kbd> Dash <kbd>Esc</kbd> Pause</div>
+    <div id="touch">
+      <div id="stick" aria-label="Drag to move"><span></span></div>
+      <button id="dash" class="circle action"><svg><use href="#wind"/></svg>Dash</button>
+      <button id="strike" class="circle action"><svg><use href="#sword"/></svg>Strike</button>
+    </div>
+  </section>
+  <main id="overlay">
+    <a id="switch" href="./lantern.html">Play Lantern Vale →</a>
+    <div id="card">
+      <div class="crest"><img src="./wren.svg" alt="" width="62" height="62"></div>
+      <div id="kicker">Wren Valley</div>
+      <h1 id="heading">Wrenlight</h1>
+      <p id="copy">Preparing the valley…</p>
+      <div id="guide" hidden>
+        <p><b>Move</b> with WASD, the arrows, or the thumbstick. The white dot on the map is you. Cross a bridge to any colored island.</p>
+        <p><b>Strike</b> with Space or the sword. Stand near a stone until a white ring appears. In battle, hold Strike near the guardian.</p>
+        <p><b>Dash</b> with Shift or the arrow button to slip through danger. Watch for red warnings. Each guardian grants an extra heart.</p>
+        <p>Each puzzle and victory saves on this device when storage is available.</p>
+      </div>
+      <div class="choices">
+        <button id="primary" hidden><span>Begin journey</span><svg><use href="#go"/></svg></button>
+        <button id="help" class="plain" hidden>How to play</button>
+        <button id="leave" class="plain" hidden>Return to title</button>
+      </div>
+    </div>
+    <a href="https://github.com/bell-kevin/wrenlight" target="_blank" rel="noopener">Source code · AGPL-3.0</a>
+  </main>
+  <noscript>Enable JavaScript to play Wrenlight.</noscript>
+  <script type="module" src="./game/app.js"></script>
+</body>
+</html>
