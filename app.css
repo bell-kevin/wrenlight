@@ -33,7 +33,7 @@ button:active, button.held { transform: scale(.94) }
     linear-gradient(0deg,#13234373,transparent 27%);
   padding: 50px 0;
 }
-#card { margin: auto auto auto 4vw; width: 48vw; max-width: 740px; text-align: center; padding: 20px }
+#card { margin: auto auto auto 4vw; width: 48vw; min-width: 0; max-width: 740px; text-align: center; padding: 20px }
 .crest { display: flex; align-items: center; justify-content: center; gap: 14px; margin: auto }
 .crest:before, .crest:after {
   content: ""; width: clamp(45px, 7vw, 111px); height: 1px;
@@ -50,6 +50,7 @@ h1 {
   font-size: clamp(60px, 8.9vw, 146px); letter-spacing: -.052em;
   margin: .041em 0 .156em; line-height: 1.08;
   color: #fff6d9; text-shadow: 0 5px 19px #11193650;
+  overflow-wrap: anywhere;
 }
 #copy { font-size: clamp(16px, 1.4vw, 20px); line-height: 1.52; margin: 0 auto; max-width: 20em; text-wrap: balance }
 .choices { margin-top: clamp(23px, 4vh, 46px); display: flex; align-items: center; flex-direction: column; gap: 10px }
@@ -156,7 +157,8 @@ body.touch #keyboard { display: none }
   #overlay:not(.dialog) .choices { position: absolute; bottom: calc(var(--bottom) + 4vh); left: 0; width: 100% }
   .crest img { width: clamp(35px, 7vh, 65px); height: auto }
   #kicker { font-size: 10px }
-  h1 { font-size: clamp(52px, 17vw, 11vh) }
+  /* Leave room for Android's larger text and wider serif fallback fonts. */
+  #overlay:not(.dialog) h1 { font-size: min(12vw, 9vh, 104px); }
   #copy { font-size: clamp(14px, 2vh, 19px); max-width: 20em }
   a { font-size: 11px; left: 50%; transform: translateX(-50%); white-space: nowrap }
 }
@@ -173,7 +175,7 @@ body.touch #keyboard { display: none }
   #overlay:not(.dialog) { padding: 0 }
   #overlay:not(.dialog) #card { padding: 10px; margin-left: 3vw }
   #overlay:not(.dialog) .crest { display: none }
-  h1 { font-size: clamp(45px, 8.5vw, 72px) }
+  #overlay:not(.dialog) h1 { font-size: min(7.2vw, 65px); }
   #copy { font-size: 14px; max-width: 19em }
   .choices { margin-top: 14px; gap: 2px }
   #primary { min-height: 46px; padding: 9px 18px }
@@ -192,6 +194,10 @@ body.touch #keyboard { display: none }
 @media (max-width: 440px) {
   #switch { font-size: 12px; padding-inline: 11px }
   #overlay:not(.dialog) #card { padding-top: calc(var(--top) + 45px) }
+}
+
+@media (max-height: 500px) and (max-aspect-ratio: 19/20) {
+  #overlay:not(.dialog) h1 { font-size: min(12vw, 9vh, 72px); }
 }
 
 @media (max-height: 500px) and (min-width: 540px) {
