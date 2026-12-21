@@ -17,6 +17,12 @@ export const at = (site, point) => ({ x: site.x + point.x, z: site.z + point.z }
 export const colors = ['#fff6ba', '#fdb965', '#6aeadb', '#ed97ff']
 export const count = mask => (mask & 1) + ((mask >> 1) & 1) + ((mask >> 2) & 1)
 export const maskFor = id => 1 << (id - 1)
+export const practice = { x: 2.8, z: -3.5 }
+const angleDelta = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+const bearing = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
+const facing = (a, b, spread) => distance(a, b) < .01 || Math.abs(angleDelta(bearing(a, b), a.angle)) < spread
+export const focusTarget = g => g.boss ?? (!g.area && distance(g.player, practice) < 10 ? practice : null)
+
 
 export function walkable(x, z) {
   return sites.some(s => Math.hypot(s.x - x, s.z - z) < s.radius - 0.36)
@@ -25,7 +31,11 @@ export function walkable(x, z) {
 }
 
 function heroAt(x, z, hp) {
-  return { x, z, hp, angle: 0, dash: 0, recovery: 0, swing: 0, immunity: 0, moving: false }
+  return {
+    x, z, hp, angle: Math.PI, dashAngle: Math.PI, dash: 0, recovery: 0,
+    swing: 0, swingTotal: .34, swingAge: 0, swingHit: true, combo: 0, chain: 0, queued: false,
+    immunity: 0, guard: false, moving: false,
+  }
 }
 
 export function createWorld(data) {
@@ -36,6 +46,7 @@ export function createWorld(data) {
     player: heroAt(0, 0, 5 + count(won)), won, solved,
     area: 0, lights: [0, 0, 0, 0b0101], timer: 0, time: 0, mode: won === 7 ? 'victory' : 'play',
     boss: null, bolts: [], rings: [], sparks: [], events: [], message: '', duration: 0,
+    locked: false, cameraYaw: 0, cameraGoal: 0, practiceHits: 0, practiceFlash: 0, hitStop: 0,
   }
 }
 
@@ -63,7 +74,8 @@ function enterBoss(g) {
   g.boss = { x: site.x, z: site.z, hp, max: hp, phase: 'wake', wait: 1.6, move: 0, flash: 0 }
   g.player.hp = 5 + count(g.won)
   g.events.push('wake', 'save')
-  announce(g, 'Dodge the red warnings. Strike up close!', 3.5)
+  g.locked = false
+  announce(g, 'Focus on the guardian. Guard or dash, then strike when it opens.', 3.5)
   burst(g, site, site.color, 30)
 }
 
@@ -116,6 +128,7 @@ function defeat(g) {
   burst(g, g.boss, sites[id].color, 48)
   g.player.hp = 5 + count(g.won)
   g.boss = null
+  g.locked = false
   g.bolts = []
   g.rings = []
   g.events.push('save', 'win')
@@ -123,30 +136,71 @@ function defeat(g) {
   if (g.won === 7) g.mode = 'victory'
 }
 
-function strike(g) {
+function startStrike(g, timed) {
   const p = g.player
-  p.swing = .34
-  g.events.push('strike')
-  if (!g.area) return
-  if (g.boss) {
-    const b = g.boss
-    if (b.phase === 'wake' || distance(p, b) > 3.15) return
-    b.hp--
-    b.flash = .13
-    burst(g, b, '#fff3ac', 7)
-    g.events.push('hit')
-    if (!b.hp) defeat(g)
-  } else if (!(g.won & maskFor(g.area))) {
+  p.combo = timed ? (p.chain > 0 ? p.combo % 3 + 1 : 1) : 0
+  p.swingTotal = timed ? (p.combo === 3 ? .54 : .36) : .34
+  p.swing = p.swingTotal
+  p.swingAge = 0
+  p.swingHit = !timed
+  p.chain = .73
+  p.queued = false
+  g.events.push(p.combo === 3 ? 'heavy' : 'strike')
+  if (!timed && g.area && !(g.won & maskFor(g.area))) {
     const site = sites[g.area]
     const i = stones.findIndex(s => distance(p, at(site, s)) < 2.6)
     if (i !== -1) light(g, i)
   }
 }
 
-function hurt(g) {
+function landStrike(g) {
+  const p = g.player
+  const target = focusTarget(g)
+  if (!target || distance(p, target) > (p.combo === 3 ? 3.42 : 3.18) || !facing(p, target, 1.16)) return
+  if (g.boss) {
+    const b = g.boss
+    if (b.phase !== 'rest') {
+      if (b.phase !== 'wake') {
+        burst(g, target, '#98b9c8', 5)
+        g.events.push('clang')
+        if (g.duration < .55) announce(g, 'Armored. Strike during the gold opening.', 1.3)
+      }
+      return
+    }
+    b.hp = Math.max(0, b.hp - (p.combo === 3 ? 3 : 2))
+    b.flash = p.combo === 3 ? .23 : .13
+    // A landed hit leaves just enough time to chain the finisher.
+    b.wait = Math.max(b.wait, p.combo === 3 ? .12 : .41)
+    if (!b.hp) defeat(g)
+  } else {
+    g.practiceFlash = .24
+    g.practiceHits++
+    if (g.practiceHits === 1) announce(g, 'Good! Keep pressing Strike to chain three hits.', 2.8)
+    if (g.practiceHits === 3) announce(g, 'Ready. Follow a bridge to awaken its sanctum.', 3.4)
+  }
+  g.hitStop = p.combo === 3 ? .066 : .031
+  burst(g, target, p.combo === 3 ? '#ffd57f' : '#fff3ac', p.combo === 3 ? 22 : 10)
+  g.events.push(p.combo === 3 ? 'impact' : 'hit')
+}
+
+function hurt(g, source) {
   const p = g.player
   if (p.immunity > 0) return
-  p.immunity = 1.1
+  if (p.guard && source && facing(p, source, 1.38)) {
+    p.immunity = .26
+    g.hitStop = .045
+    if (g.boss) {
+      g.boss.phase = 'rest'
+      g.boss.wait = Math.max(g.boss.wait, 1.22)
+    }
+    g.events.push('block')
+    burst(g, p, '#a6ebff', 13)
+    announce(g, 'Blocked. Counter now!', 1.25)
+    return
+  }
+  p.immunity = .88
+  p.queued = false
+  p.chain = 0
   p.hp--
   g.events.push('hurt')
   burst(g, p, '#ff675a', 10)
@@ -172,7 +226,7 @@ function updateGuardian(g, dt) {
     b.x += b.vx * dt
     b.z += b.vz * dt
     radiusLimit(b, site, 6.4)
-    if (distance(b, p) < 1.4) hurt(g)
+    if (distance(b, p) < 1.56) hurt(g, b)
   } else if (b.phase === 'hunt' && d > 1.65) {
     const k = (anger ? 3.7 : 2.7) * dt / d
     b.x += (p.x - b.x) * k
@@ -187,7 +241,10 @@ function updateGuardian(g, dt) {
     radiusLimit(p, site, 7.48)
   }
   if (b.wait <= 0) {
-    if (b.phase === 'hunt') {
+    if (b.phase === 'rush') {
+      b.phase = 'rest'
+      b.wait = 1.42
+    } else if (b.phase === 'hunt') {
       const patterns = [[], ['rush', 'wave'], ['fan', 'wave'], ['wave', 'rush', 'fan', 'bloom']]
       b.kind = patterns[g.area][b.move++ % patterns[g.area].length]
       b.phase = 'warn'
@@ -196,7 +253,7 @@ function updateGuardian(g, dt) {
       g.events.push('warn')
     } else if (b.phase === 'warn') {
       b.phase = 'rest'
-      b.wait = .8
+      b.wait = 1.22
       if (b.kind === 'rush') {
         b.phase = 'rush'
         b.wait = .42
@@ -209,7 +266,7 @@ function updateGuardian(g, dt) {
         const n = all ? 14 : 5
         for (let i = 0; i < n; i++) {
           const a = b.aim + (all ? i * TAU / n : (i - 2) * .34)
-          g.bolts.push({ x: b.x, z: b.z, vx: 7.5 * Math.cos(a), vz: 7.5 * Math.sin(a) })
+          g.bolts.push({ x: b.x, z: b.z, originX: b.x, originZ: b.z, vx: 7.5 * Math.cos(a), vz: 7.5 * Math.sin(a) })
         }
       }
       g.events.push('blast')
@@ -221,20 +278,39 @@ function updateGuardian(g, dt) {
   g.bolts = g.bolts.filter(o => {
     o.x += o.vx * dt
     o.z += o.vz * dt
-    if (distance(o, p) < .72) { hurt(g); return false }
+    if (distance(o, p) < .72) { hurt(g, { x: o.originX ?? b.x, z: o.originZ ?? b.z }); return false }
     return distance(o, site) < 9
   })
   g.rings = g.rings.filter(o => {
     o.r += dt * 6.3
-    if (Math.abs(distance(p, o) - o.r) < .46) hurt(g)
+    if (Math.abs(distance(p, o) - o.r) < .46) hurt(g, o)
     return o.r < 15
   })
 }
 
 export function step(g, input, dt = 1 / 60) {
   if (g.mode !== 'play') return
+  const target = focusTarget(g)
+  if (input.focus) {
+    g.locked = !g.locked && !!target
+    if (g.locked) g.events.push('lock')
+    else if (!target) announce(g, 'No target nearby. Approach a guardian or the practice stone.', 1.8)
+  }
+  if (!target) g.locked = false
+  if (g.locked && distance(g.player, target) > 15) g.locked = false
+  if (g.locked) g.cameraGoal = bearing(g.player, target) + Math.PI
+  else if (input.camera) g.cameraGoal = g.player.angle + Math.PI
+  if (input.camera) g.cameraYaw = g.cameraGoal
+  else g.cameraYaw += angleDelta(g.cameraGoal, g.cameraYaw) * (1 - Math.exp(-dt * (g.locked ? 5 : 10)))
+  if (g.hitStop > 0) {
+    g.hitStop -= dt
+    if (input.strike && g.player.swing > 0) g.player.queued = true
+    if (input.dash) g.player.queuedDash = true
+    return
+  }
   g.time += dt
   g.duration -= dt
+  g.practiceFlash = Math.max(0, g.practiceFlash - dt)
   g.sparks = g.sparks.filter(s => {
     s.life -= dt
     s.x += s.vx * dt
@@ -252,21 +328,38 @@ export function step(g, input, dt = 1 / 60) {
     }
   }
   const p = g.player
-  for (const key of ['immunity', 'swing', 'dash', 'recovery']) p[key] = Math.max(0, p[key] - dt)
+  for (const key of ['immunity', 'dash', 'recovery', 'chain']) p[key] = Math.max(0, p[key] - dt)
+  if (p.swing > 0) {
+    p.swing = Math.max(0, p.swing - dt)
+    p.swingAge += dt
+  }
   const { x = 0, z = 0 } = input
   const speed = Math.min(1, Math.hypot(x, z))
   p.moving = speed > .05
-  if (p.moving && !p.dash) p.angle = Math.atan2(x, z)
-  if (input.dash && !p.recovery) {
-    p.recovery = 1.05
+  const focus = g.locked ? bearing(p, target) : null
+  const moveAngle = Math.atan2(x, z) + (focus !== null && input.relative ? focus + Math.PI : input.relative ? g.cameraYaw : 0)
+  p.guard = !!input.guard && !p.dash && !p.swing
+  if (!p.dash) {
+    if (focus !== null) p.angle = focus
+    else if (p.moving && !p.guard && (!p.swing || p.swingHit)) p.angle = moveAngle
+  }
+  const dashRequested = input.dash || p.queuedDash
+  p.queuedDash = false
+  if (dashRequested && !p.recovery) {
+    p.recovery = .87
     p.dash = .18
-    p.immunity = Math.max(p.immunity, .36)
+    p.dashAngle = p.moving ? moveAngle : focus !== null ? focus + Math.PI : p.angle
+    p.guard = false
+    p.swing = 0
+    p.swingHit = true
+    p.queued = false
+    p.immunity = Math.max(p.immunity, .29)
     g.events.push('dash')
     burst(g, p, '#98f8ff', 5)
   }
-  const move = (p.dash ? 21 : p.moving ? 5.8 * speed : 0) * dt
-  const nx = p.x + Math.sin(p.angle) * move
-  const nz = p.z + Math.cos(p.angle) * move
+  const move = (p.dash ? 21 : p.moving ? (p.guard ? 2.8 : p.swing ? 3.5 : 5.8) * speed : 0) * dt
+  const nx = p.x + Math.sin(p.dash ? p.dashAngle : moveAngle) * move
+  const nz = p.z + Math.cos(p.dash ? p.dashAngle : moveAngle) * move
   if (walkable(nx, p.z)) p.x = nx
   if (walkable(p.x, nz)) p.z = nz
   if (g.boss) {
@@ -278,6 +371,14 @@ export function step(g, input, dt = 1 / 60) {
       enterBoss(g)
     }
   }
-  if (input.strike && !p.swing) strike(g)
+  if (g.locked && target) p.angle = bearing(p, target)
+  if (!p.swingHit && p.swingAge >= (p.combo === 3 ? .191 : .118)) {
+    p.swingHit = true
+    landStrike(g)
+  }
+  if (input.strike && p.swing > 0 && (g.boss || (!g.area && distance(p, practice) < 5))) p.queued = true
+  if (!p.swing && !p.dash && !p.guard && (input.strike || p.queued)) {
+    startStrike(g, !!g.boss || (!g.area && distance(p, practice) < 5))
+  }
   if (g.boss) updateGuardian(g, dt)
 }

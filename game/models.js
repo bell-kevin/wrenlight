@@ -178,11 +178,18 @@ export function buildBoss(root, id) {
         feather.rotation.z = -s * 1.12
       }
     }
+    if (id === 2) {
+      // The owl reads as a bird even at the edge of a phone's viewport.
+      gem(body, '#ded19b', s * .61, .75, .5, .21, .48, true).rotation.z = -s * .49
+      oval(body, '#e3f2a7', s * .35, .20, .886, .15, .13, .061, false)
+      oval(body, shadow, s * .35, .20, .938, .059, .081, .031, false)
+    }
     if (id === 3) {
       gem(body, bone, s * .49, 1.006, .195, .158, .571, true).rotation.z = -s * .43
     }
   }
-  gem(body, bone, 0, -.075, .846, .181, .28, true)
+  const snout = gem(body, id === 2 ? '#e9a850' : bone, 0, -.075, id === 2 ? 1.04 : .846, id === 2 ? .24 : .181, .28, true)
+  if (id === 2) snout.rotation.x = -.45
   gem(body, '#ff456b', 0, .617, .788, .151, .27)
   if (id === 3) gem(body, '#ffffc4', 0, 1.207, .048, .236, .695)
   bake(body)
@@ -212,7 +219,49 @@ function tree(g, x, z, size, palette, pine) {
   }
 }
 
-function bridge(root, angle, c) {
+// Small visual landmarks live outside the walkable strips and island circles.
+const routeStone = ['','#a55e50','#526a81','#705279']
+const routeTrim = ['','#f5be77','#b3dcdb','#e2a3cd']
+
+function routeEmblem(base, id, x, y, z, size, color) {
+  if (id === 1) {
+    gem(base, color, x, y, z, size, size * 1.03)
+    for (let i = 0; i < 8; i++) {
+      const a = i * TAU / 8
+      box(base, color, x + Math.cos(a) * size * 1.48, y + Math.sin(a) * size * 1.48,
+        z, size * .58, size * .15, size * .12, false).rotation.z = a
+    }
+  } else if (id === 2) {
+    // Chisel the moon out of a deliberately coarse polygon, not a texture.
+    const moon = part(base, shape('crescent', () => {
+      const outline = new T.Shape()
+      outline.moveTo(.62, .79)
+      outline.lineTo(-.11, .99)
+      outline.lineTo(-.77, .61)
+      outline.lineTo(-1, 0)
+      outline.lineTo(-.77, -.61)
+      outline.lineTo(-.11, -.99)
+      outline.lineTo(.62, -.79)
+      outline.lineTo(.14, -.72)
+      outline.lineTo(-.30, -.37)
+      outline.lineTo(-.40, 0)
+      outline.lineTo(-.30, .37)
+      outline.lineTo(.14, .72)
+      outline.closePath()
+      return new T.ExtrudeGeometry(outline, { depth: .2, bevelEnabled: false })
+    }), color, x, y, z, size, size, size, false)
+    moon.rotation.z = -.29
+  } else {
+    gem(base, color, x, y, z, size * .34, size * 1.52)
+    gem(base, color, x, y, z, size * 1.13, size * .34)
+    for (const a of [-1, 1]) {
+      gem(base, color, x + a * size * .82, y + size * .89, z, size * .18, size * .25)
+    }
+  }
+}
+
+function bridge(root, angle, id) {
+  const { color: c } = sites[id]
   const deck = group(root)
   deck.rotation.y = angle
   for (let i = 0; i < 14; i++) {
@@ -226,9 +275,62 @@ function bridge(root, angle, c) {
       box(deck, '#e7ab69', s * 1.6, .747, z, .312, .103, .312)
       gem(deck, c, s * 1.6, .983, z, .138, .231)
     }
+    // Wayfinding pylons stay out past the rail; no invisible wall or roof.
+    const x = s * 2.01, z = -9.36
+    box(deck, '#3f415e', x, -.21, z, .89, 1.2, .94)
+    box(deck, routeStone[id], x, .99, z, .53, 1.44, .53)
+    box(deck, routeTrim[id], x, 1.67, z, .70, .15, .69)
+    drum(deck, '#3d3851', x, 1.86, z, .25, .43, .35, 4).rotation.y = Math.PI / 4
+    routeEmblem(deck, id, x, 2.21, z + .04, .26, c)
+  }
+  // The inlaid chevrons make the approach readable in either camera mode.
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
+    box(deck, routeTrim[id], s * .19, .012, -9.46 - i * .947, .07, .012, .53, false)
+      .rotation.y = s * -.75
   }
   bake(deck)
 }
+
+function shrineBackdrop(island, id, r, color) {
+  // The landmark sits on a small outboard plinth. The playable shore radius,
+  // rune positions, camera clearance above the bridge, and saves stay untouched.
+  const direction = sites[id]
+  const bearing = Math.atan2(direction.x, direction.z)
+  const margin = group(island)
+  margin.rotation.y = bearing
+  const plinth = group(margin, 0, 0, r + .69)
+  drum(plinth, '#3b4561', 0, -.48, 0, 1.29, 1.14, .95, 6)
+  const style = routeStone[id], trim = routeTrim[id]
+  box(plinth, style, 0, .1, 0, 2.25, .22, 1.48)
+  switch (id) {
+    case 1:
+      // An orchard sundial, with the morning side picked out in pale copper.
+      for (const s of [-1, 1]) {
+        drum(plinth, style, s * .73, .83, 0, .25, .39, 1.32, 6)
+        drum(plinth, trim, s * .73, 1.57, 0, .24, .36, .16, 6)
+      }
+      box(plinth, '#6a3d48', 0, 2.0, .04, 1.62, .8, .30)
+      routeEmblem(plinth, id, 0, 2.29, -.14, .51, color)
+      break
+    case 2:
+      // A moon observatory in the water: asymmetric slate and a mint crescent.
+      for (let i = 0; i < 3; i++) {
+        const h = 1.13 + i * .61
+        drum(plinth, i === 1 ? trim : style, i * .68 - .68, h / 2, .22 - i * .18, .27, .40, h, 5)
+      }
+      routeEmblem(plinth, id, .14, 2.46, -.20, .64, color)
+      break
+    case 3:
+      // A split-stone stele with a tall four-ray star.
+      for (const s of [-1, 1]) {
+        box(plinth, style, s * .64, 1.0, .13, .44, 1.98, .76).rotation.z = -s * .23
+        gem(plinth, trim, s * .79, 1.95, .14, .27, .53, true)
+      }
+      routeEmblem(plinth, id, 0, 2.34, -.23, .65, color)
+      break
+  }
+}
+
 
 export function buildValley(scene) {
   const rand = randomSource()
@@ -249,6 +351,7 @@ export function buildValley(scene) {
       drum(island, '#73738d', 0, -.025, 0, 2.267, 2.267, .082, 12)
       arc(island, color, 0, .029, 0, 1.925, .028)
       arc(island, color, 0, .029, 0, 1.765, .009)
+      shrineBackdrop(island, id, r, color)
       for (let j = 0; j < 8; j++) {
         const a = j * Math.PI / 4
         box(island, color, 1.495 * Math.sin(a), .028, 1.495 * Math.cos(a), .154, .01, .154, false)
@@ -295,7 +398,7 @@ export function buildValley(scene) {
     }
     bake(island)
   })
-  for (let i = 1; i <= 3; i++) bridge(scene, (2 - i) * Math.PI / 2, sites[i].color)
+  for (let i = 1; i <= 3; i++) bridge(scene, (2 - i) * Math.PI / 2, i)
   // Distant islets have no playable floor.
   const shore = group(scene)
   for (let i = 0; i < 65; i++) {

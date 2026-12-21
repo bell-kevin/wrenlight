@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { TAU, sites, stones, maskFor, distance, at } from './world.js'
+import { TAU, sites, stones, maskFor, distance, at, practice, focusTarget } from './world.js'
 import {
   group, box, drum, gem, arc, glow, bake, buildHero, buildBoss, buildValley, randomSource,
 } from './models.js'
@@ -130,6 +130,55 @@ function drawEffects(scene) {
   }
 }
 
+function buildFocusEffects(scene) {
+  const training = group(scene, practice.x, 0, practice.z)
+  drum(training, '#58466e', 0, .12, 0, .82, .94, .24, 8)
+  drum(training, '#387568', 0, .36, 0, .67, .75, .24, 8)
+  drum(training, '#71677b', 0, .81, 0, .21, .39, .72, 7)
+  const stone = group(training, 0, 1.37, 0)
+  gem(stone, '#adfdd0', 0, 0, 0, .42, .61)
+  glow(stone, '#83ffcf', 0, 0, 0, 2.1, .53)
+  arc(training, '#b4ffdf', 0, .045, 0, 1.13, .04)
+
+  const torus = arc(scene, '#d4f9ff', 0, .065, 0, 1.22, .09, TAU * .9)
+  // Screen-facing lock marker. The hole leaves the target visible.
+  const diamond = new T.Mesh(new T.RingGeometry(.117, .182, 4).rotateZ(Math.PI / 4),
+    new T.MeshBasicMaterial({ color: '#dcfeff', side: T.DoubleSide, depthTest: false }))
+  diamond.renderOrder = 4
+  scene.add(diamond)
+  const opening = arc(scene, '#ffdb79', 0, .054, 0, 1.59, .108)
+  const guard = group(scene)
+  arc(guard, '#9deaff', 0, .12, 0, .97, .11, Math.PI * .89)
+  arc(guard, '#e6fffe', 0, .155, 0, 1.06, .04, Math.PI * .89)
+
+  return (g, camera, intro, time) => {
+    const target = focusTarget(g), b = g.boss, p = g.player
+    training.visible = !intro
+    stone.rotation.y = time * .62
+    stone.rotation.z = g.practiceFlash > 0 ? g.practiceFlash * 1.65 : 0
+    const locked = !intro && g.locked && !!target
+    torus.visible = diamond.visible = locked
+    if (locked) {
+      torus.position.set(target.x, .064, target.z)
+      torus.rotation.y = time * 1.22
+      diamond.position.set(target.x, b ? 3.46 : 2.29, target.z)
+      diamond.quaternion.copy(camera.quaternion)
+      diamond.scale.setScalar(b ? 1.35 : 1)
+    }
+    opening.visible = !intro && b?.phase === 'rest'
+    if (opening.visible) {
+      opening.position.set(b.x, .094, b.z)
+      opening.scale.setScalar(1 + .066 * Math.sin(time * 8))
+    }
+    guard.visible = !intro && p.guard
+    if (guard.visible) {
+      guard.position.set(p.x, .47, p.z)
+      guard.rotation.y = p.angle + Math.PI * .04
+      guard.rotation.x = .55
+    }
+  }
+}
+
 export function createView(canvas) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
   const scene = new T.Scene()
@@ -146,6 +195,7 @@ export function createView(canvas) {
   const puzzles = sites.map((s, i) => i ? stones.map((p, j) => rune(scene, s, p, j)) : [])
   const attacks = buildWarnings(scene)
   const effects = drawEffects(scene)
+  const focusEffects = buildFocusEffects(scene)
   const edge = arc(scene, '#ff654e', 0, .055, 0, 7.73, .012)
   const rand = randomSource()
   const wisps = new T.InstancedMesh(new T.OctahedronGeometry(.043), new T.MeshBasicMaterial({ color: '#fff5ab' }), 173)
@@ -188,19 +238,23 @@ export function createView(canvas) {
       camera.lookAt(portrait ? 0 : -1.68, portrait ? 1.54 : 1.27, .25)
       scene.fog.density = .047
     } else {
-      // Use a steeper pitch during play, keeping north at the top of the screen.
-      // Frame both combatants on narrow screens, even across a full arena.
-      const subject = g.boss ?? p
-      const spanX = Math.abs(subject.x - p.x)
-      const spanZ = Math.abs(subject.z - p.z)
-      const far = Math.max(16.2, spanZ * 1.66 + 7, Math.max(10.85, spanX * 1.3 + 5.6) / camera.aspect)
-      range += (Math.min(far, 62) - range) * smooth
-      const middleX = (p.x + subject.x) * .5
-      const middleZ = (p.z + subject.z) * .5
-      if (first) target.set(middleX, 0, middleZ)
+      // Track just behind the hero. Combat deliberately widens only as needed so
+      // the opponent and the attack cues fit on a portrait screen.
+      const yaw = g.cameraYaw
+      const rearX = Math.sin(yaw), rearZ = Math.cos(yaw)
+      const subject = g.locked ? focusTarget(g) : g.boss
+      const span = subject ? distance(subject, p) : 0
+      const pan = subject ? (g.locked ? .45 : .33) : 0
+      const far = Math.max(portrait ? Math.min(14.1, 9.7 / Math.sqrt(camera.aspect)) : 9.4,
+        subject ? 8 + span * (portrait ? .93 : .67) : 0)
+      range += (Math.min(far, 29) - range) * smooth
+      const lead = subject ? .25 : 1.6
+      const middleX = p.x + ((subject?.x ?? p.x) - p.x) * pan - rearX * lead
+      const middleZ = p.z + ((subject?.z ?? p.z) - p.z) * pan - rearZ * lead
+      if (first) target.set(middleX, .56, middleZ)
       target.x += (middleX - target.x) * smooth
       target.z += (middleZ - target.z) * smooth
-      camera.position.set(target.x, range * .813, target.z + range * .582)
+      camera.position.set(target.x + rearX * range * .79, range * .64 + .78, target.z + rearZ * range * .79)
       camera.lookAt(target)
       scene.fog.density = .0094
     }
@@ -211,13 +265,15 @@ export function createView(canvas) {
     hero.actor.scale.setScalar(intro ? (portrait ? 1.16 : 1.37) : 1)
     hero.body.children[0].material.emissive.setHex(p.immunity > .37 ? 0x8f1d22 : 0)
     hero.scarf.rotation.x = Math.sin(t * 4.63) * .15 + .09
-    hero.staff.rotation.x = p.swing > 0 ? Math.sin(p.swing * 9.23) * 1.38 : -.09
+    const swing = Math.min(1, p.swingAge / Math.max(p.swingTotal, .01))
+    hero.staff.rotation.x = p.guard ? -.99 : p.swing > 0 ? Math.sin(swing * Math.PI) * (p.combo === 3 ? 1.8 : 1.27) : -.09
+    hero.staff.rotation.z = p.guard ? -.43 : p.swing > 0 ? (p.combo === 2 ? 1 : -1) * Math.sin(swing * Math.PI) * .63 : 0
     hero.feet[0].rotation.x = !intro && p.moving ? Math.sin(time * 13) * .84 : 0
     hero.feet[1].rotation.x = -hero.feet[0].rotation.x
-    hero.sweep.visible = !intro && p.swing > .097
+    hero.sweep.visible = !intro && p.swing > .065 && swing > .26
     hero.sweep.position.set(x, 0, z)
-    hero.sweep.rotation.y = p.swing * 16
-    hero.sweep.scale.setScalar(1.09 - p.swing * .6)
+    hero.sweep.rotation.y = p.angle + (p.combo === 2 ? -1 : 1) * (swing * 2.8 - 1.4)
+    hero.sweep.scale.setScalar((p.combo === 3 ? 1.23 : 1) * (.82 + swing * .27))
     shadow.position.set(x, .041, z)
     hGlow.visible = p.immunity > 0 && !intro
     hGlow.position.set(x, 1, z)
@@ -231,8 +287,8 @@ export function createView(canvas) {
         actor.position.set(boss.x, 1.365 + Math.sin(t * 4.73) * .15, boss.z)
         actor.rotation.y = Math.atan2(x - boss.x, z - boss.z)
         actor.scale.setScalar(boss.phase === 'wake' ? Math.max(.01, 1 - boss.wait / 1.6) : 1)
-        body.rotation.z = boss.flash ? -.31 : boss.phase === 'warn' ? .152 : 0
-        body.children[0].material.emissive.setHex(boss.flash ? 0xff8953 : 0)
+        body.rotation.z = boss.flash ? -.32 : boss.phase === 'warn' ? .22 : boss.phase === 'rest' ? -.15 : 0
+        body.children[0].material.emissive.setHex(boss.flash ? 0xff8953 : boss.phase === 'rest' ? 0x79601d : boss.phase === 'warn' ? 0x711521 : 0)
       }
       puzzles[i].forEach(({ base, dark, active, reach, p: pos, label }, j) => {
         const done = !!(g.solved & maskFor(i))
@@ -258,6 +314,7 @@ export function createView(canvas) {
         warning.rotation.y = -boss.aim
       }
     }
+    focusEffects(g, camera, intro, t)
     effects(g)
     renderer.render(scene, camera)
   }

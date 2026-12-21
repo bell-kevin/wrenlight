@@ -1,4 +1,4 @@
-import { sites, colors, count, maskFor, createWorld, checkpoint, step, retry } from './world.js'
+import { sites, colors, count, maskFor, createWorld, checkpoint, step, retry, focusTarget, distance, practice } from './world.js'
 
 const byId = id => document.getElementById(id)
 const canvas = byId('world')
@@ -29,6 +29,7 @@ function enableSound() {
 }
 const notes = {
   strike: [340], dash: [710], hurt: [130, 87], hit: [211], wake: [130, 164, 195],
+  lock: [432, 649], block: [635, 286], heavy: [210], impact: [148, 314], clang: [515],
   warn: [165, 165], blast: [97], miss: [369, 261], win: [523, 659, 784, 1046, 1318],
   light0: [523], light1: [659], light2: [784], light3: [1046],
 }
@@ -39,7 +40,7 @@ function play(event) {
     const start = audio.currentTime + i * .117
     voice.type = pitch < 220 ? 'triangle' : 'sine'
     voice.frequency.setValueAtTime(pitch, start)
-    const slide = ['strike', 'dash', 'hit', 'blast'].includes(event)
+    const slide = ['strike', 'dash', 'hit', 'heavy', 'impact', 'block', 'blast'].includes(event)
     if (slide) voice.frequency.exponentialRampToValueAtTime(pitch * .41, start + .125)
     gain.gain.setValueAtTime(0, start)
     gain.gain.linearRampToValueAtTime(.099, start + .012)
@@ -83,7 +84,7 @@ function resetInput() {
   stickPointer = null
   axisX = axisZ = 0
   thumb.style.transform = ''
-  for (const id of ['dash', 'strike']) byId(id).classList.remove('held')
+  for (const id of ['dash', 'strike', 'guard']) byId(id).classList.remove('held')
 }
 
 function menu(next) {
@@ -102,12 +103,12 @@ function menu(next) {
   }
   const saved = game.solved !== 0 && game.won !== 7
   const content = {
-    title: ['Wren Valley', 'Wrenlight', 'Awaken three sanctums and bring the lost lights home.', saved ? 'Continue journey' : 'Begin journey'],
+    title: ['Wren Valley', 'Wrenlight', 'Cross the sky bridges. Outwit the guardians. Bring the lost lights home.', saved ? 'Continue journey' : 'Begin journey'],
     pause: ['Journey paused', sites[game.area].name, saveOK
       ? 'Your last solved puzzle and every light are saved on this device.'
       : 'Storage is unavailable. Keep this tab open to hold your progress.', 'Resume'],
     guide: ['Field notes', 'How to play', '', 'Back'],
-    down: ['The light flickers', 'Try again', 'The puzzle is still solved. Dash through attacks, then get close and strike.', 'Retry guardian'],
+    down: ['The light flickers', 'Try again', 'The puzzle is still solved. Focus on the guardian, then guard or dodge and counter.', 'Retry guardian'],
     victory: ['Three lights restored', 'Daybreak', 'The guardians are at peace. Wren Valley sings again.', 'New journey'],
     confirm: ['Begin again', 'Start over?', 'This will clear your saved lights and puzzles.', 'Start over'],
   }[next]
@@ -147,6 +148,8 @@ const keys = {
   KeyW: 'north', ArrowUp: 'north', KeyS: 'south', ArrowDown: 'south',
   KeyA: 'west', ArrowLeft: 'west', KeyD: 'east', ArrowRight: 'east',
   Space: 'strike', KeyJ: 'strike', KeyK: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
+  KeyZ: 'focus', KeyC: 'camera', KeyX: 'guard',
+
 }
 window.addEventListener('keydown', event => {
   if (event.metaKey || event.ctrlKey || event.altKey || screen === 'loading') return
@@ -207,7 +210,7 @@ stick.onlostpointercapture = e => {
   axisX = axisZ = 0
   thumb.style.transform = ''
 }
-for (const action of ['strike', 'dash']) {
+for (const action of ['strike', 'dash', 'guard']) {
   const button = byId(action)
   button.onpointerdown = e => {
     e.preventDefault()
@@ -222,13 +225,20 @@ for (const action of ['strike', 'dash']) {
   }
   button.onclick = e => { if (!e.detail) pressed.add(action) }
 }
+for (const action of ['focus', 'camera']) {
+  byId(action).onclick = () => { pressed.add(action); byId(action).blur() }
+}
 function controls() {
   const active = new Set([...held].map(k => keys[k]).concat([...finger.values()]))
   const input = {
     x: axisX + Number(active.has('east')) - Number(active.has('west')),
     z: axisZ + Number(active.has('south')) - Number(active.has('north')),
-    strike: pressed.has('strike') || (active.has('strike') && !!game.boss),
+    strike: pressed.has('strike') || (active.has('strike') && (!!game.boss || (!game.area && distance(game.player, practice) < 5))),
     dash: pressed.has('dash'),
+    focus: pressed.has('focus'),
+    camera: pressed.has('camera'),
+    guard: pressed.has('guard') || active.has('guard'),
+    relative: true,
   }
   pressed.clear()
   return input
@@ -261,14 +271,24 @@ function hud() {
   byId('bar').hidden = !boss
   if (boss) byId('bar').firstElementChild.style.width = boss.hp / boss.max * 100 + '%'
   let goal
-  if (!id) goal = earned ? 'Follow the map to an unlit island.' : 'Cross a bridge to a sanctum. Move up, left or right.'
+  if (!id) goal = !earned && g.practiceHits < 3 && distance(g.player, practice) < 7 ?
+    'Try the practice stone, or cross a bridge to a sanctum.' : 'Use the map to find an unlit sanctum.'
   else if (g.won & maskFor(id)) goal = 'Sanctum restored. Cross the bridge back to the valley.'
-  else if (boss) goal = boss.phase === 'warn' ? 'Dash to dodge!' : 'Get close and hold Strike · ' + boss.hp + ' / ' + boss.max
+  else if (boss) goal = boss.phase === 'warn' ? 'Attack incoming. Guard or dash!' :
+    boss.phase === 'rest' ? 'Open! Close in and chain strikes.' :
+      boss.phase === 'rush' ? 'Dash sideways or face the charge and guard.' :
+        g.locked ? 'Guard or dash. Watch for the gold opening.' : 'Focus to circle the guardian.'
   else if (g.timer > 0) goal = 'Light all four · ' + g.timer.toFixed(1) + 's left'
   else goal = site.hint
   text('objective', goal)
   text('alert', g.duration > 0 ? g.message : '')
   byId('dash').classList.toggle('cooling', g.player.recovery > 0)
+  byId('guard').classList.toggle('raising', g.player.guard)
+  const focus = byId('focus')
+  focus.setAttribute('aria-pressed', String(g.locked))
+  focus.classList.toggle('no-target', !focusTarget(g))
+  const arrow = byId('map')
+  arrow.style.setProperty('--camera-yaw', (-g.cameraYaw) + 'rad')
 }
 
 let last, bank = 0, paintNeeded = true
