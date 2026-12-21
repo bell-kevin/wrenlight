@@ -37,7 +37,7 @@ main {
 .title { position: absolute; width: 100%; top: max(var(--top), 5%); text-shadow: 0 3px 16px #091f2ed9, 0 1px 1px #0c2939; }
 .title svg { width: min(235px, 24vh, 43vw); color: var(--gold); }
 h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: normal; margin: 0; }
-h1 { font-size: min(15.7vh, 18vw, 162px); letter-spacing: -0.055em; line-height: 0.98; }
+h1 { font-size: min(15.7vh, 15.4vw, 162px); letter-spacing: -0.055em; line-height: 0.98; }
 .title p { margin: 1.9vh auto 0; font-size: min(2.4vh, 3.8vw, 22px); font-weight: 550; letter-spacing: 0.05em; }
 .actions { position: absolute; bottom: max(var(--bottom), 3.5%); width: 100%; display: grid; justify-items: center; gap: 1.25vh; }
 .primary {
@@ -125,4 +125,15 @@ h2 { font-size: 36px; color: var(--gold); }
   #pad { width: 96px; height: 96px; }
   #dash { width: 58px; height: 58px; right: calc(74px + var(--right)); }
   #attack { width: 66px; height: 66px; }
+}
+#switch {
+  position: fixed; top: var(--top); left: var(--left); z-index: 2;
+  padding: 11px 15px; line-height: 20px; text-decoration: none; border-radius: 26px;
+  color: var(--gold); border: 1px solid #fff6d657; background: #102637e6;
+  font-size: 13px; font-weight: 680;
+}
+#switch:hover { background: #24395b; }
+@media (max-width: 490px) {
+  #switch { font-size: 12px; padding-inline: 11px; }
+  .title { top: max(10%, calc(var(--top) + 50px)); }
 }
