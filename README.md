@@ -24,6 +24,10 @@ defeat its guardian.
 | Dash | Shift or K | Tap Dash |
 | Pause or resume | Esc | Pause or Resume |
 
+On a phone, turn it sideways to play full screen and upright to leave it. iPhone Safari doesn't
+allow full screen for web pages, so on an iPhone add the game to the Home Screen from the Share menu
+to play without Safari's bars.
+
 In combat, focus on a guardian to keep facing it while you strafe. Press back and Dash
 to hop away, or dash sideways out of a charge. Red marks warn of an attack. Guard
 while facing it to create a counterattack opportunity, or dodge and strike after it
