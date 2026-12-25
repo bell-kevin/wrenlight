@@ -24,7 +24,8 @@ defeat its guardian.
 | Dash | Shift or K | Tap Dash |
 | Pause or resume | Esc | Pause or Resume |
 
-On a phone, turn it sideways to play full screen and upright to leave it. iPhone Safari doesn't
+On a phone, the game goes full screen when you start or resume it, or when you turn the phone sideways
+and tap, and stays full screen when you turn the phone. iPhone Safari doesn't
 allow full screen for web pages, so on an iPhone add the game to the Home Screen from the Share menu
 to play without Safari's bars.
 

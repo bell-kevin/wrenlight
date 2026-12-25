@@ -1,60 +1,59 @@
-// Full screen for phones held sideways.
+// Full screen for phones.
 //
-// Turning a phone sideways asks for full screen straight away: the Fullscreen
-// standard lets a page ask while the user is rotating the device, and Chrome
-// on Android allows it from the orientation change. Where a browser refuses
-// that, the first tap after turning sideways asks again as the finger lifts
-// (browsers only count a touch as the player's own action once it ends), and
-// the tap still reaches the game. Turning the phone upright leaves full
-// screen. A player who leaves full screen while still sideways is left alone
-// until they turn the phone upright and back.
+// On a phone, the tap that starts, continues or resumes the game goes full
+// screen, upright or sideways, and full screen stays when the phone turns.
+// Turning a phone sideways also asks: the Fullscreen standard lets a page ask
+// while the user is rotating the device. Where a browser refuses that, the
+// first tap after turning sideways asks again as the finger lifts (browsers
+// only count a touch as the player's own action once it ends), and the tap
+// still reaches the game. A player who leaves full screen is left alone until
+// they turn the phone or start playing again.
 //
 // iPhone Safari has no full screen for pages (only for videos), so nothing
 // happens there; adding the game to the Home Screen hides Safari's bars.
 
 /**
  * The rules, apart from the browser, so tests can drive them.
- * @param {{ sideways: () => boolean, isFull: () => boolean, enter: () => Promise<boolean>, leave: () => Promise<void> }} env
+ * @param {{ phone: () => boolean, sideways: () => boolean, isFull: () => boolean, enter: () => Promise<boolean> }} env
  */
 export function makeController(env) {
-  // Set while full screen is ours, so turning upright only leaves what we entered.
-  let automatic = false
-  // Set when the player left full screen while sideways: don't fight them.
+  // Set when the player left full screen: don't fight them.
   let declined = false
-  // Set while a request is on its way, so two events don't both ask.
+  // Set while a request is on its way, so two events don't both ask, and the
+  // full screen change it brings isn't taken for the player leaving.
   let asking = false
 
   function ask() {
-    if (asking || declined || env.isFull() || !env.sideways()) return
+    if (asking || declined || env.isFull() || !env.phone()) return
     asking = true
-    automatic = true
-    env.enter().then(ok => {
-      asking = false
-      if (!ok && !env.isFull()) automatic = false
-    })
+    env.enter().then(() => { asking = false })
   }
 
   return {
-    /** The phone turned, sideways or upright. */
+    /** The phone turned, sideways or upright. Full screen stays either way. */
     onTurn() {
-      if (env.sideways()) {
-        ask()
-      } else {
-        declined = false
-        if (automatic && env.isFull()) env.leave()
-        automatic = false
-      }
+      declined = false
+      if (env.sideways()) ask()
     },
     /** A tap ended. */
-    onTap() { ask() },
+    onTap() { if (env.sideways()) ask() },
+    /** The tap that starts, continues or resumes the game. */
+    onStart() {
+      declined = false
+      ask()
+    },
     /** The browser entered or left full screen. */
     onChange() {
-      if (!env.isFull() && automatic && !asking) {
-        automatic = false
-        if (env.sideways()) declined = true
-      }
+      if (!env.isFull() && !asking) declined = true
     },
   }
+}
+
+let controller = null
+
+/** Call from the tap that starts, continues or resumes the game. */
+export function startFullscreen() {
+  controller?.onStart()
 }
 
 export function setupFullscreen() {
@@ -64,12 +63,13 @@ export function setupFullscreen() {
   const isFull = () => !!(document.fullscreenElement ?? document.webkitFullscreenElement)
   const coarse = matchMedia('(any-pointer: coarse)')
   // Phones only: a finger for a pointer and a short side of 600 px or less.
+  const phone = () => Math.min(screen.width, screen.height) <= 600 && coarse.matches
   const sideways = () => {
     const type = screen.orientation?.type
-    const landscape = type ? type.startsWith('landscape') : matchMedia('(orientation: landscape)').matches
-    return landscape && Math.min(screen.width, screen.height) <= 600 && coarse.matches
+    return type ? type.startsWith('landscape') : matchMedia('(orientation: landscape)').matches
   }
-  const c = makeController({
+  const c = controller = makeController({
+    phone,
     sideways,
     isFull,
     enter: async () => {
@@ -79,11 +79,6 @@ export function setupFullscreen() {
       } catch {
         return false
       }
-    },
-    leave: async () => {
-      try {
-        await (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document)
-      } catch { /* Already out. */ }
     },
   })
   // Ask during the rotation itself, from both the newer and the older event.

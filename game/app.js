@@ -1,5 +1,5 @@
 import { sites, colors, count, maskFor, createWorld, checkpoint, step, retry, focusTarget, distance, practice } from './world.js'
-import { setupFullscreen } from './fullscreen.js'
+import { setupFullscreen, startFullscreen } from './fullscreen.js'
 
 // Phones held sideways play full screen where the browser allows it.
 setupFullscreen()
@@ -137,6 +137,8 @@ mainButton.onclick = () => {
     saveOK = store(saveKey, checkpoint(game))
   }
   if (screen === 'down') retry(game)
+  // On a phone, starting or going back to play goes full screen.
+  startFullscreen()
   play('light0')
   menu('play')
 }
