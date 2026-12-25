@@ -1,4 +1,8 @@
 import { sites, colors, count, maskFor, createWorld, checkpoint, step, retry, focusTarget, distance, practice } from './world.js'
+import { setupFullscreen } from './fullscreen.js'
+
+// Phones held sideways play full screen where the browser allows it.
+setupFullscreen()
 
 const byId = id => document.getElementById(id)
 const canvas = byId('world')
