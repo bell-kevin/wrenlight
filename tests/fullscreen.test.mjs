@@ -4,9 +4,10 @@ import { makeController } from '../game/fullscreen.js'
 
 // A pretend phone that can be turned, and whose browser may or may not allow
 // full screen from a rotation without a tap.
-function phone(allowOnTurn) {
+function phone(allowOnTurn, isPhone = true) {
   const p = { sideways: false, full: false, tapping: false, turning: false, asks: 0 }
   p.c = makeController({
+    phone: () => isPhone,
     sideways: () => p.sideways,
     isFull: () => p.full,
     enter: async () => {
@@ -17,10 +18,6 @@ function phone(allowOnTurn) {
         queueMicrotask(() => p.c.onChange())
       }
       return ok
-    },
-    leave: async () => {
-      p.full = false
-      queueMicrotask(() => p.c.onChange())
     },
   })
   return p
@@ -44,13 +41,40 @@ async function tap(p) {
   await settle()
 }
 
-test('turning sideways goes full screen where the browser allows it, and upright leaves it', async () => {
+async function start(p) {
+  p.tapping = true
+  p.c.onStart()
+  p.tapping = false
+  await settle()
+}
+
+async function swipeOut(p) {
+  p.full = false
+  p.c.onChange()
+  await settle()
+}
+
+test('the tap that starts the game goes full screen, upright too', async () => {
+  const p = phone(false)
+  await start(p)
+  assert.equal(p.full, true)
+})
+
+test('full screen stays when the phone turns either way', async () => {
+  const p = phone(false)
+  await start(p)
+  await turn(p, true)
+  assert.equal(p.full, true)
+  await turn(p, false)
+  assert.equal(p.full, true)
+  assert.equal(p.asks, 1, 'no more asks once full screen')
+})
+
+test('turning sideways goes full screen where the browser allows it', async () => {
   const p = phone(true)
   await turn(p, true)
   assert.equal(p.full, true)
   assert.equal(p.asks, 1, 'asks once, even with two rotation events')
-  await turn(p, false)
-  assert.equal(p.full, false)
 })
 
 test('where turning alone is refused, the first tap sideways goes full screen', async () => {
@@ -59,28 +83,36 @@ test('where turning alone is refused, the first tap sideways goes full screen', 
   assert.equal(p.full, false)
   await tap(p)
   assert.equal(p.full, true)
-  await turn(p, false)
-  assert.equal(p.full, false)
 })
 
-test('taps while upright never go full screen', async () => {
+test('taps while upright, before starting, never go full screen', async () => {
   const p = phone(false)
   await tap(p)
   assert.equal(p.full, false)
   assert.equal(p.asks, 0)
 })
 
-test('a player who leaves full screen sideways is left alone until they turn again', async () => {
+test('a player who leaves full screen is left alone until they turn or start again', async () => {
   const p = phone(false)
+  await start(p)
   await turn(p, true)
+  await swipeOut(p)
   await tap(p)
-  assert.equal(p.full, true)
-  p.full = false // The player swipes out of full screen.
-  p.c.onChange()
-  await tap(p)
-  assert.equal(p.full, false, 'not forced back in')
+  assert.equal(p.full, false, 'not forced back in by a tap')
   await turn(p, false)
   await turn(p, true)
   await tap(p)
   assert.equal(p.full, true, 'a fresh turn sideways goes full screen again')
+  await swipeOut(p)
+  await start(p)
+  assert.equal(p.full, true, 'starting again goes full screen again')
+})
+
+test('computers never go full screen by themselves', async () => {
+  const p = phone(true, false)
+  await start(p)
+  await turn(p, true)
+  await tap(p)
+  assert.equal(p.full, false)
+  assert.equal(p.asks, 0)
 })
